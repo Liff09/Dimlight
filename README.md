@@ -4,7 +4,7 @@
 
 Dimlight overlays Samsung's own AODService on the stock system and fixes the conflicts that causes, so you get the original AOD with a basic clock and an AOD wallpaper, and no third-party fullscreen AOD app.
 
-> **Status: beta (r8.1).** The lock screen clock, the AOD settings page, AOD with wallpaper and the clock all work on the tested phone. A few limitations and bugs remain (see [Known issues](#known-issues)). If a change in the AOD settings page seems to do nothing, see [Applying changes to AOD settings](#applying-changes-to-aod-settings).
+> **Status: open beta (v1.1 r8).** The lock screen clock, the AOD settings page, AOD with wallpaper and the clock all work on the tested phone. A few limitations and bugs remain (see [Known issues](#known-issues)). A newer build is in [closed beta](#closed-beta-r81) and testers are welcome. If a change in the AOD settings page seems to do nothing, see [Applying changes to AOD settings](#applying-changes-to-aod-settings).
 
 ---
 
@@ -16,7 +16,7 @@ Dimlight overlays Samsung's own AODService on the stock system and fixes the con
 | Android / UI | Android 17, One UI 9 |
 | Firmware | `A176BXXU8DZJ5` |
 | Root | KernelSU with the [`meta-overlayfsx`](https://github.com/RipperHybrid/Meta-Overlayfsx) metamodule |
-| Module version | `8.9.66.1-r8.1` (versionCode `896601007`) |
+| Module version | `8.9.66.1-r8` (versionCode `896601006`) |
 
 Other Samsung phone models are untested, and the outcome is unexpected. Proceed with caution. Note that the installer's model check (in `customize.sh`) currently refuses anything that isn't `SM-A176*`, so you would have to edit it out first.
 
@@ -31,9 +31,8 @@ Other Samsung phone models are untested, and the outcome is unexpected. Proceed 
 
    The AOD plugin (`PluginAODImpl`) stays enabled.
 3. **Fixes the AOD settings crash and enables the AOD wallpaper.** AODService's database code adds its settings table only when the `CLOCKPACK_ITEM` floating feature does not contain `clockpackversion`. On this firmware it does, so the table was skipped and the app crashed on start. The module ships its own copy of `/system/etc/floating_feature.xml` (your stock file plus edits): it adds an `AOD_ITEM` line, removes the `CLOCKPACK_ITEM` line, and sets `SEC_FLOATING_FEATURE_LCD_CONFIG_AOD_FULLSCREEN` to `1`, which turns on the AOD wallpaper. Do not add `clockpackversion` back, or the crash returns.
-4. **Turns AOD on once.** On the first boot after the first install, `service.sh` sets `aod_mode=1`. After that your own setting is left alone, even if you re-install or update the module (r8.1).
+4. **Turns AOD on once.** On the first boot after the first install, `service.sh` sets `aod_mode=1`. After that your own setting is left alone, until you re-install or update the module (see [Known issues](#known-issues)).
 5. **Compiles AODService.** About 45 seconds after boot, `service.sh` compiles the AODService package with `speed` if it isn't already. Otherwise the package runs uncompiled (`run-from-apk`) and its plugin loads slower when the screen turns off. This is done once and survives reboots. It is redone after a module update, because the APK is replaced.
-6. **Runs one copy at a time (r8.1).** A lock stops a second copy of `service.sh` from running while the first is still working, for example a manual run during the boot compile.
 
 ## Requirements
 
@@ -43,7 +42,28 @@ Other Samsung phone models are untested, and the outcome is unexpected. Proceed 
 
 ## Download
 
-The completed, ready-to-flash module zip (`DimLight_V1_1_r8_1.zip`, release **v1.1.1 beta**) is in the [Releases](../../releases) section. There's nothing to build. It already includes Samsung's AODService 8.9.66.1 APK, the permission XMLs, `service.sh`, and the modified `floating_feature.xml`.
+The completed, ready-to-flash module zip (`DimLight_V1_1_r8.zip`, release **v1.1 r8 open beta**) is in the [Releases](../../releases) section. There's nothing to build. It already includes Samsung's AODService 8.9.66.1 APK, the permission XMLs, `service.sh`, and the modified `floating_feature.xml`.
+
+## Closed beta (r8.1)
+
+The public release is **v1.1 r8**. A newer build, **r8.1**, is in closed beta while the major bugs listed under [Known issues](#known-issues) are being worked on. It is not in the Releases section; testers get it directly.
+
+What r8.1 changes so far:
+
+- Re-installing or updating the module no longer switches AOD on again. The "forced once" marker is kept outside the module folder.
+- Only one copy of `service.sh` runs at a time, so a manual run can't collide with the boot-time compile.
+
+Not fixed yet, and the main reason for the closed beta: changes in the AOD settings page not applying until SystemUI restarts, and notifications not showing on the AOD.
+
+**Want to join?** You need a Galaxy A17 5G (SM-A176B), or another A1x series phone, with KernelSU and one of these versions:
+
+- **One UI 9:** the version Dimlight is built and tested on.
+- **One UI 8.5:** I would love to have some users on One UI 8.5 to test the lock screen to AOD transition, to see whether it has no black gap in between.
+- **One UI 8:** might not work.
+
+You should be comfortable using adb and sending logs or settings dumps. Closed beta builds can be unstable and can change between versions. **Do not flash the public zip on a different model.** The installer refuses anything that isn't an SM-A176* and the files are made for the A17, so other models get a separate test build from me.
+
+To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/@liff.flac)) or **Discord** (`liff_09`). Tell me your phone model, your firmware version, your KernelSU version and metamodule, and which Dimlight version you run now.
 
 ## Installing
 
@@ -53,7 +73,7 @@ The completed, ready-to-flash module zip (`DimLight_V1_1_r8_1.zip`, release **v1
 4. Do not use this together with the [GueRapii AODFullScreen-Enabler](https://github.com/GueRapii/AODFullScreen-Enabler). Both overlay `floating_feature.xml` and will conflict.
 5. Open **Settings > Lock screen > Always On Display** and set it up. If a change doesn't seem to apply, restart SystemUI (see [Known issues](#known-issues)).
 
-**Updating from r8 or earlier:** the first flash of r8.1 sets `aod_mode=1` once more, because the old marker was stored in the module folder and is lost on update. If you don't want that, create the file `no_force_aod` (see [Options](#options)) after flashing and before rebooting. Later updates won't repeat it.
+**Updating the module:** every re-install or update sets `aod_mode=1` once more, because the marker that remembers it lives in the module folder, which is replaced on update. If you don't want that, create the file `no_force_aod` (see [Options](#options)) after flashing and before rebooting.
 
 ## Applying changes to AOD settings
 
@@ -81,7 +101,7 @@ Disable the module in KernelSU Manager and reboot, or from a shell:
 adb shell "su -c 'touch /data/adb/modules/aodservice_a176b_v2/disable'"
 ```
 
-Then do a full reboot. This turns off all of the module's changes. Removing the module also deletes its log and its saved state (`/data/adb/aodservice_a176b`), so a later fresh install switches AOD on once again.
+Then do a full reboot. This turns off all of the module's changes. Removing the module also deletes its log.
 
 The compile step needs no undoing: the compiled code belongs to the AODService package, which goes away with the module. (`cmd package compile --reset` did not clear the compiled state in testing; `cmd package compile -m verify -f com.samsung.android.app.aodservice` does.)
 
@@ -103,7 +123,7 @@ adb shell "su -c 'touch /data/adb/modules/aodservice_a176b_v2/no_compile'"
 
 ## Logs
 
-- `/data/local/tmp/aodservice_a176b.log` (and `.log.prev` from the previous boot): what `service.sh` did, the compile result, and which plugins SystemUI can still discover. The first lines show the script version (`service.sh r8.1 start`).
+- `/data/local/tmp/aodservice_a176b.log` (and `.log.prev` from the previous boot): what `service.sh` did, the compile result, and which plugins SystemUI can still discover. It also records the AOD settings before and after the script runs.
 
   ```
   adb shell "su -c 'cat /data/local/tmp/aodservice_a176b.log'"
@@ -142,11 +162,14 @@ These are observed behavior on one phone. Explanations marked *(interpretation)*
 - **"Erase background" stays grayed out** in the AOD wallpaper settings.
 - **`AOD_ITEM=aodversion=7`: the key is confirmed, the value is not.** AODService reads the `aodversion` key (it is in the APK). Adding the `AOD_ITEM` line makes the settings table get created and stops the settings crash. Nothing shows what the number 7 means or whether other values would behave differently, and no other value was tested.
 
+- **Re-installing or updating re-forces `aod_mode=1` once.** The "forced once" marker is stored in the module folder, which is replaced on update. Workaround: create `no_force_aod` after flashing and before rebooting. A fix is in the [closed beta](#closed-beta-r81).
+- **Notifications don't show on the AOD.** Confirmed on two phones. The AOD itself (clock, wallpaper) works, but notification icons never appear. The cause is not known yet and it is being investigated.
+
 **Reported, not yet investigated or confirmed:**
 
 - With AOD switched off completely, the AOD is reported to still show for about a minute before the screen turns off. *(Likely the SystemUI restart issue above; not retested.)*
 - After the AOD wallpaper has been enabled once and then disabled, the AOD is reported to never go fully black again. *(Likely the same SystemUI restart issue; not retested.)*
-- Notifications are reported not to appear on the AOD. Not investigated yet.
+- Choosing "Always On Display" is reported to behave like "Tap to show". *(Likely the same SystemUI restart issue; not retested.)*
 
 ## Help wanted
 
@@ -166,9 +189,9 @@ adb shell "settings list secure" > after_secure.txt
 
 Attach all four files. They show which values the settings page actually changes. Please also say:
 
-- Which module version you have (the first lines of `/data/local/tmp/aodservice_a176b.log`; `service.sh r8.1 start` means r8.1).
+- Which module version you have (shown in KernelSU Manager).
 - Whether the problem goes away after restarting SystemUI.
-- Whether notifications show on the AOD after a restart, and whether the AOD mode makes a difference.
+- Whether "Always On Display" and "Tap to show" behave differently after restarting SystemUI.
 
 Logs from a boot where the AOD clock is missing, and from one where it works, are also helpful. Also useful:
 
