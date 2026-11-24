@@ -4,7 +4,7 @@
 
 Dimlight overlays Samsung's own AODService on the stock system and fixes the conflicts that causes, so you get the original AOD with a basic clock and an AOD wallpaper, and no third-party fullscreen AOD app.
 
-> **Status: open beta (v1.1 r8).** The lock screen clock, the AOD settings page, AOD with wallpaper and the clock all work on the tested phone. A few limitations and bugs remain (see [Known issues](#known-issues)). A newer build is in [closed beta](#closed-beta-r81) and testers are welcome. If a change in the AOD settings page seems to do nothing, see [Applying changes to AOD settings](#applying-changes-to-aod-settings).
+> **Status: open beta (v1.1 r8).** The lock screen clock, the AOD settings page, AOD with wallpaper and the clock all work on the tested phone. A few limitations and bugs remain (see [Known issues](#known-issues)). A newer build is in [closed beta](#closed-beta-r82) and testers are welcome. If a change in the AOD settings page seems to do nothing, see [Applying changes to AOD settings](#applying-changes-to-aod-settings).
 
 ---
 
@@ -18,7 +18,7 @@ Dimlight overlays Samsung's own AODService on the stock system and fixes the con
 | Root | KernelSU with the [`meta-overlayfsx`](https://github.com/RipperHybrid/Meta-Overlayfsx) metamodule |
 | Module version | `8.9.66.1-r8` (versionCode `896601006`) |
 
-Other Samsung phone models are untested, and the outcome is unexpected. Proceed with caution. Note that the installer's model check (in `customize.sh`) currently refuses anything that isn't `SM-A176*`, so you would have to edit it out first.
+Other Samsung phone models are untested, and the outcome is unexpected. Proceed with caution. The public r8 installer refuses anything that isn't `SM-A176*`. Other models are only supported by the [closed beta (r8.2)](#closed-beta-r82), and only if you opt in on purpose.
 
 ## What it does
 
@@ -30,7 +30,7 @@ Other Samsung phone models are untested, and the outcome is unexpected. Proceed 
    - `PluginViewCoverImpl`
 
    The AOD plugin (`PluginAODImpl`) stays enabled.
-3. **Fixes the AOD settings crash and enables the AOD wallpaper.** AODService's database code adds its settings table only when the `CLOCKPACK_ITEM` floating feature does not contain `clockpackversion`. On this firmware it does, so the table was skipped and the app crashed on start. The module ships its own copy of `/system/etc/floating_feature.xml` (your stock file plus edits): it adds an `AOD_ITEM` line, removes the `CLOCKPACK_ITEM` line, and sets `SEC_FLOATING_FEATURE_LCD_CONFIG_AOD_FULLSCREEN` to `1`, which turns on the AOD wallpaper. Do not add `clockpackversion` back, or the crash returns.
+3. **Fixes the AOD settings crash and enables the AOD wallpaper.** AODService's database code adds its settings table only when the `CLOCKPACK_ITEM` floating feature does not contain `clockpackversion`. On this firmware it does, so the table was skipped and the app crashed on start. The module changes `/system/etc/floating_feature.xml` in three ways: it adds an `AOD_ITEM` line, removes the `CLOCKPACK_ITEM` line, and sets `SEC_FLOATING_FEATURE_LCD_CONFIG_AOD_FULLSCREEN` to `1`, which turns on the AOD wallpaper. Do not add `clockpackversion` back, or the crash returns. (The public r8 ships a full copy of the A17's edited file. From r8.2 the installer edits the phone's own file instead, see [Closed beta](#closed-beta-r82).)
 4. **Turns AOD on once.** On the first boot after the first install, `service.sh` sets `aod_mode=1`. After that your own setting is left alone, until you re-install or update the module (see [Known issues](#known-issues)).
 5. **Compiles AODService.** About 45 seconds after boot, `service.sh` compiles the AODService package with `speed` if it isn't already. Otherwise the package runs uncompiled (`run-from-apk`) and its plugin loads slower when the screen turns off. This is done once and survives reboots. It is redone after a module update, because the APK is replaced.
 
@@ -44,26 +44,37 @@ Other Samsung phone models are untested, and the outcome is unexpected. Proceed 
 
 The completed, ready-to-flash module zip (`DimLight_V1_1_r8.zip`, release **v1.1 r8 open beta**) is in the [Releases](../../releases) section. There's nothing to build. It already includes Samsung's AODService 8.9.66.1 APK, the permission XMLs, `service.sh`, and the modified `floating_feature.xml`.
 
-## Closed beta (r8.1)
+## Closed beta (r8.2)
 
-The public release is **v1.1 r8**. A newer build, **r8.1**, is in closed beta while the major bugs listed under [Known issues](#known-issues) are being worked on. It is not in the Releases section; testers get it directly.
+The public release is **v1.1 r8**. A newer build, **r8.2**, is in closed beta while the major bugs listed under [Known issues](#known-issues) are being worked on. It is not in the Releases section; testers get it directly. Please don't share the zip outside the beta channel.
 
-What r8.1 changes so far:
+What r8.2 changes so far:
 
-- Re-installing or updating the module no longer switches AOD on again. The "forced once" marker is kept outside the module folder.
-- Only one copy of `service.sh` runs at a time, so a manual run can't collide with the boot-time compile.
+- **Installs on other Samsung models (opt-in).** The installer now edits the phone's own `floating_feature.xml` with the three changes described above, instead of shipping the A17's whole file, which would overwrite another model's file. It checks the result and refuses to continue if it's wrong. On the A17 it produces the same lines as r8.1.
+- **The installer refuses to install on:**
+  - phones that aren't Samsung;
+  - Android older than 15;
+  - phones that already have Samsung's own AODService, because Dimlight would conflict with it.
+- **On any model other than SM-A176B, the installer stops** unless you opt in on purpose, before flashing:
 
-Not fixed yet, and the main reason for the closed beta: changes in the AOD settings page not applying until SystemUI restarts, and notifications not showing on the AOD.
+  ```
+  adb shell "touch /data/local/tmp/dimlight_allow_other_models"
+  ```
+- Carried over from r8.1: re-installing or updating the module no longer switches AOD on again (the "forced once" marker is kept outside the module folder), and only one copy of `service.sh` runs at a time, so a manual run can't collide with the boot-time compile.
 
-**Want to join?** You need a Galaxy A17 5G (SM-A176B), or another A1x series phone, with KernelSU and one of these versions:
+**Warning for other models:** r8.2 has only run on the A17. It was tested against stubbed install scenarios (including a corrupt source file, a CRLF file and an update over an existing install), but not on any other real phone. The AODService APK was built for Android 17, so One UI 8 phones are a real risk. **Other models can bootloop.** If that happens, boot into KernelSU safe mode (which disables modules), then remove the module. See [Rolling back](#rolling-back).
+
+Not fixed yet, and the main reason for the closed beta: changes in the AOD settings page not applying until SystemUI restarts, notifications not showing on the AOD, the clock not moving, and the missing battery icon. Notifications, the clock and the battery icon appear to depend on SystemUI's own code, which is being investigated next.
+
+**Want to join?** You need any Samsung A series phone that doesn't have AOD, with KernelSU, on one of these versions:
 
 - **One UI 9:** the version Dimlight is built and tested on.
 - **One UI 8.5:** I would love to have some users on One UI 8.5 to test the lock screen to AOD transition, to see whether it has no black gap in between.
 - **One UI 8:** might not work.
 
-You should be comfortable using adb and sending logs or settings dumps. Closed beta builds can be unstable and can change between versions. **Do not flash the public zip on a different model.** The installer refuses anything that isn't an SM-A176* and the files are made for the A17, so other models get a separate test build from me.
+You should be comfortable using adb and sending logs or settings dumps. Closed beta builds can be unstable and can change between versions. **Do not flash the public r8 zip on a different model.** Its installer refuses anything that isn't an SM-A176* and its files are made for the A17.
 
-To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/@liff.flac)) or **Discord** (`liff_09`). Tell me your phone model, your firmware version, your KernelSU version and metamodule, and which Dimlight version you run now.
+To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/@liff.flac)) or [My Discord server!](https://discord.gg/44Sns65HaG). Tell me your phone model, your firmware version, your KernelSU version and metamodule, and which Dimlight version you run now.
 
 ## Installing
 
@@ -73,7 +84,7 @@ To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/
 4. Do not use this together with the [GueRapii AODFullScreen-Enabler](https://github.com/GueRapii/AODFullScreen-Enabler). Both overlay `floating_feature.xml` and will conflict.
 5. Open **Settings > Lock screen > Always On Display** and set it up. If a change doesn't seem to apply, restart SystemUI (see [Known issues](#known-issues)).
 
-**Updating the module:** every re-install or update sets `aod_mode=1` once more, because the marker that remembers it lives in the module folder, which is replaced on update. If you don't want that, create the file `no_force_aod` (see [Options](#options)) after flashing and before rebooting.
+**Updating the module:** with the public r8, every re-install or update sets `aod_mode=1` once more, because the marker that remembers it lives in the module folder, which is replaced on update. If you don't want that, create the file `no_force_aod` (see [Options](#options)) after flashing and before rebooting. The closed beta (r8.1 and later) no longer does this.
 
 ## Applying changes to AOD settings
 
@@ -103,6 +114,8 @@ adb shell "su -c 'touch /data/adb/modules/aodservice_a176b_v2/disable'"
 
 Then do a full reboot. This turns off all of the module's changes. Removing the module also deletes its log.
 
+If the phone **bootloops**, boot into KernelSU safe mode, which disables modules, then remove or disable the module.
+
 The compile step needs no undoing: the compiled code belongs to the AODService package, which goes away with the module. (`cmd package compile --reset` did not clear the compiled state in testing; `cmd package compile -m verify -f com.samsung.android.app.aodservice` does.)
 
 ## Options
@@ -120,6 +133,8 @@ Delete the file and reboot to go back. Example:
 ```
 adb shell "su -c 'touch /data/adb/modules/aodservice_a176b_v2/no_compile'"
 ```
+
+Closed beta r8.2 also uses one file outside the module folder: `/data/local/tmp/dimlight_allow_other_models`, which you create **before flashing** to allow installing on a model other than SM-A176B.
 
 ## Logs
 
@@ -149,7 +164,7 @@ These are observed behavior on one phone. Explanations marked *(interpretation)*
   ```
 
   The plugin loaded and the clock data was read, but nothing rendered. `aod_mode` was `0` at the time. The module now sets it to `1` once (r7 and later), which is the intended fix. On one boot `aod_mode` and `aod_show_lockscreen_wallpaper` were `0` again before the script ran, and the cause is unknown (a manual change, power saving mode, or something else).
-- **The clock does not move for burn-in protection.** Only the charging info moves, about 2×3 px per minute. The clock stayed at the same position in 96 log readings. *(Interpretation: in the fullscreen layout the AOD draws the lock screen clock, which has no self-move.)* No setting changes this, and it does not look fixable from a module.
+- **The clock does not move for burn-in protection.** Only the charging info moves, about 2×3 px per minute. The clock stayed at the same position in 96 log readings. *(Interpretation: in the fullscreen layout the AOD draws the lock screen clock, which has no self-move. The clock's own mover is only created when a face-widget model exists, and only the charging info moves in the logs.)* The only self-move property found, `debug.aod.live_clock.selfmove_internal`, is read only on `eng` or `userdebug` builds, so it does nothing on a normal phone. No setting changes this, and it does not look fixable from a module.
 - **Changes in the AOD settings page don't apply until SystemUI restarts.** The page shows the new value, but the system keeps using the old one. This affects switching AOD on or off, the display mode and, very likely, the AOD wallpaper toggle. Confirmed by two users. **Workaround:** soft restart the phone, or force-stop SystemUI as root:
 
   ```
@@ -161,9 +176,10 @@ These are observed behavior on one phone. Explanations marked *(interpretation)*
 - **AOD to lock screen: the clock and "now bar" don't animate**, only the wallpaper does. Same in r7 and r8. *(Interpretation: SystemUI behavior.)*
 - **"Erase background" stays grayed out** in the AOD wallpaper settings.
 - **`AOD_ITEM=aodversion=7`: the key is confirmed, the value is not.** AODService reads the `aodversion` key (it is in the APK). Adding the `AOD_ITEM` line makes the settings table get created and stops the settings crash. Nothing shows what the number 7 means or whether other values would behave differently, and no other value was tested.
-
-- **Re-installing or updating re-forces `aod_mode=1` once.** The "forced once" marker is stored in the module folder, which is replaced on update. Workaround: create `no_force_aod` after flashing and before rebooting. A fix is in the [closed beta](#closed-beta-r81).
-- **Notifications don't show on the AOD.** Confirmed on two phones. The AOD itself (clock, wallpaper) works, but notification icons never appear. The cause is not known yet and it is being investigated.
+- **Notifications don't show on the AOD.** Confirmed on two phones. The AOD itself (clock, wallpaper) works, but notification icons never appear. Notifications reach the AOD through `PluginAODNotificationManager`, an interface that SystemUI supplies. No setting or feature flag was found in the plugin to change this, so it appears to depend on SystemUI's own code. *(Interpretation, not proven.)*
+- **The battery icon isn't shown on the AOD.** *(Interpretation: it may be tied to the plugin's "informative" layouts. Not traced yet.)*
+- **Re-installing or updating re-forces `aod_mode=1` once (public r8 only).** The "forced once" marker is stored in the module folder, which is replaced on update. Workaround: create `no_force_aod` after flashing and before rebooting. Fixed in the [closed beta](#closed-beta-r82).
+- **Other models are untested.** r8.2 can install on other Samsung models with an opt-in, but it has not run on any of them. Other models may bootloop, and the APK was built for Android 17.
 
 **Reported, not yet investigated or confirmed:**
 
@@ -197,6 +213,12 @@ Logs from a boot where the AOD clock is missing, and from one where it works, ar
 
 - The `AOD_ITEM` lines from `/system/etc/floating_feature.xml` on a Samsung phone that ships native AOD, to check whether the value 7 is the one Samsung uses.
 - Ideas for moving the AOD clock for burn-in, for making the clock and now bar animate on wake, or for shortening the black gap on screen-off.
+- For notifications: a log captured while a test notification is posted with the screen off:
+  1. `adb logcat -b all -c`
+  2. Turn the screen off so the AOD shows.
+  3. `adb shell "cmd notification post -t Test tag Hello"`
+  4. Wait 15 seconds, then `adb logcat -b all -d > aod_noti.txt`
+- Closed beta testers on a model other than the A17: whether the install worked, whether the phone booted, and whether the AOD shows. Please give your exact model and firmware either way.
 
 ## Licensing
 
@@ -206,7 +228,7 @@ Samsung's AODService APK and the stock `floating_feature.xml` (which this module
 
 ## Credits
 
-Made with love by **Liff** <3
+## Made with love by **Liff** (More for Claude less for codex because it CRASHED my phone like 10 times [thats why i moved to claude btw]) <3
 
 - **Liff**: project owner, device testing and logs.
 - **Codex**: the original AODService module (`AODService_A176B_v2`) this is based on.
@@ -214,4 +236,4 @@ Made with love by **Liff** <3
 
 ## Disclaimer
 
-This modifies system files and package state on a rooted device. Use it at your own risk. Keep a way to disable the module (KernelSU Manager, or the rollback command above) before you flash.
+This modifies system files and package state on a rooted device. **Use it at your own risk.** I will not be held accountable if your device bootloops, softbricks, hardbricks, or anything else happens. You decided to install this module, not me. Keep a way to disable the module (KernelSU Manager, or the rollback command above) before you flash.
