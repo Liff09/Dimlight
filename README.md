@@ -74,7 +74,7 @@ Not fixed yet, and the main reason for the closed beta: changes in the AOD setti
 
 You should be comfortable using adb and sending logs or settings dumps. Closed beta builds can be unstable and can change between versions. **Do not flash the public r8 zip on a different model.** Its installer refuses anything that isn't an SM-A176* and its files are made for the A17.
 
-To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/@liff.flac)) or [My Discord server!](https://discord.gg/44Sns65HaG). Tell me your phone model, your firmware version, your KernelSU version and metamodule, and which Dimlight version you run now.
+To ask for access, message me on **TikTok** ([liff.flac](https://www.tiktok.com/@liff.flac)) or [My Discord server](https://discord.gg/NxnGneDqwx). Tell me your phone model, your firmware version, your KernelSU version and metamodule, and which Dimlight version you run now.
 
 ## Installing
 
